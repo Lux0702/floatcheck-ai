@@ -1,0 +1,49 @@
+{
+  "name": "floatcheck-ai",
+  "version": "1.0.0",
+  "description": "Floating AI Assistant for instant Translation, English/Chinese Grammar Check, and Answer Key Grading",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@google/genai": "^2.3.0",
+    "marked": "^15.0.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.floatcheck.ai",
+    "productName": "FloatCheck AI",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "FloatCheck-AI.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "FloatCheck-AI-Setup.exe"
+    }
+  }
+}

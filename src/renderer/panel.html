@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>FloatCheck AI</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Draggable Top Bar -->
+    <header class="titlebar">
+      <div class="title-left">
+        <div class="logo-dot">✓</div>
+        <span class="app-title">FloatCheck AI</span>
+      </div>
+      <div class="title-actions">
+        <button id="btnPin" class="icon-btn active-pin" title="Đang ghim luôn nổi trên cùng (Nhấp để bật/tắt)">📌</button>
+        <button id="btnMax" class="icon-btn" title="Phóng to / Thu nhỏ cửa sổ">⛶</button>
+        <button id="btnHide" class="icon-btn" title="Thu gọn về Icon nổi (vẫn giữ nguyên kết quả)">─</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="result">✨ Dịch & Kiểm tra</button>
+      <button class="tab-btn" data-tab="answerkey">
+        🔑 Đáp án <span id="tabKeyDot" class="tab-dot hidden"></span>
+      </button>
+      <button class="tab-btn" data-tab="settings">⚙️ Cài đặt</button>
+    </nav>
+
+    <!-- TAB 1: RESULT & CHECK -->
+    <section id="tab-result" class="tab-pane active">
+      <div class="capture-bar">
+        <button id="btnSnip" class="cap-btn">✂️ Chụp vùng</button>
+        <button id="btnScanPage" class="cap-btn">📄 Quét toàn trang</button>
+        <button id="btnClipboard" class="cap-btn">📋 Lấy Clipboard</button>
+      </div>
+
+      <div id="inputCollapseBar" class="input-collapse-bar hidden">
+        <span id="inputSummaryText" class="input-summary">🖼️ Đang xem kết quả</span>
+        <button id="btnExpandInput" class="mini-btn">▾ Hiện khung nhập</button>
+      </div>
+
+      <div id="inputDrawer" class="input-drawer">
+        <div class="input-card">
+          <div id="imgPreviewWrap" class="img-preview-wrap hidden">
+            <img id="imgPreview" alt="Ảnh chụp" />
+            <button id="btnClearImg" class="clear-mini" title="Xóa ảnh">✕</button>
+          </div>
+          <textarea
+            id="inputText"
+            rows="2"
+            placeholder="Dán chữ, dán ảnh (Ctrl+V), hoặc bấm Chụp vùng / Quét toàn trang..."
+          ></textarea>
+        </div>
+
+        <div class="action-grid">
+          <button class="act-btn" data-mode="translate">🌐 Dịch nhanh</button>
+          <button class="act-btn" data-mode="grammar">✍️ Ngữ pháp Anh/Trung</button>
+          <button class="act-btn mode-ai" data-mode="check_ai">🎓 Tra đáp án AI</button>
+          <button id="btnCheckKey" class="act-btn mode-key" data-mode="check_key">✅ So Đáp án đã gửi</button>
+        </div>
+      </div>
+
+      <div class="result-wrap">
+        <div class="result-header">
+          <span id="resultTitle">Kết quả phân tích</span>
+          <div class="result-header-actions">
+            <button id="btnToggleInput" class="mini-btn" title="Ẩn/hiện khung nhập để đọc rộng hơn">▴ Đọc rộng</button>
+            <button id="btnHistory" class="mini-btn" title="Xem lại các kết quả đã lưu">🕘 Lịch sử</button>
+            <button id="btnCopyResult" class="mini-btn hidden">📋 Copy</button>
+          </div>
+        </div>
+        <div id="historyDrawer" class="history-drawer hidden"></div>
+        <div id="resultBody" class="result-body">
+          <div class="empty-state">
+            <p><b>Hướng dẫn nhanh:</b></p>
+            <ul>
+              <li><b>Bôi đen chữ</b> bất kỳ rồi bấm <code>Ctrl+Shift+D</code> để dịch / kiểm tra ngữ pháp.</li>
+              <li>Bấm <code>Ctrl+Shift+S</code> để <b>chụp 1 vùng màn hình</b>.</li>
+              <li>Bấm <code>Ctrl+Shift+A</code> để <b>quét toàn trang</b> chấm đáp án ngay.</li>
+              <li>Muốn chấm theo <b>đáp án riêng của bạn</b>? Vào tab <b>🔑 Đáp án</b> để gửi trước!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="followup-bar">
+        <input id="followUpInput" type="text" placeholder="Hỏi thêm về kết quả trên (Enter để gửi)..." />
+        <button id="btnSendFollowUp" class="send-btn">Gửi</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANSWER KEY VAULT (MODE 2) -->
+    <section id="tab-answerkey" class="tab-pane">
+      <div class="section-intro">
+        <b>Chế độ 2 — Gửi Đáp án chuẩn trước:</b> Dán danh sách đáp án (hoặc chụp ảnh tờ đáp án) vào đây. Khi làm bài xong, bấm <b>Quét toàn trang</b> hoặc <b>Chụp vùng</b> để chấm nhanh có giải thích ngắn!
+      </div>
+
+      <div class="form-group">
+        <label for="akTitle">Tên bộ đề / bài tập (tùy chọn)</label>
+        <input id="akTitle" type="text" placeholder="VD: Đề IELTS Reading Test 2 / HSK4 Bài 8..." />
+      </div>
+
+      <div class="form-group">
+        <label for="akText">Đáp án dạng văn bản</label>
+        <textarea
+          id="akText"
+          rows="7"
+          placeholder="Dán đáp án vào đây...&#10;VD:&#10;1. A&#10;2. C&#10;3. B (vì cấu trúc đảo ngữ)&#10;4. True"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Hoặc ảnh Đáp án chuẩn (tùy chọn — có thể dán Ctrl+V)</label>
+        <div class="ak-img-actions">
+          <button id="btnSnipKey" class="cap-btn">✂️ Chụp ảnh đáp án</button>
+          <label class="cap-btn file-label">
+            🖼️ Chọn file ảnh
+            <input id="akFileInput" type="file" accept="image/*" hidden />
+          </label>
+          <button id="btnRemoveKeyImg" class="cap-btn danger hidden">Xóa ảnh</button>
+        </div>
+        <div id="akImgPreviewWrap" class="img-preview-wrap hidden">
+          <img id="akImgPreview" alt="Ảnh đáp án chuẩn" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnSaveKey" class="primary-btn">💾 Lưu Đáp án chuẩn</button>
+        <button id="btnClearKey" class="secondary-btn danger">🗑️ Xóa</button>
+      </div>
+
+      <button id="btnScanWithKey" class="scan-now-btn">📄 Quét toàn trang chấm theo Đáp án này ngay</button>
+      <div id="akStatus" class="status-msg"></div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="form-group">
+        <label for="cfgProvider">Nhà cung cấp AI</label>
+        <select id="cfgProvider">
+          <option value="gemini">Google Gemini (Khuyên dùng — Nhanh & Đọc ảnh rất chuẩn)</option>
+          <option value="openai">OpenAI (ChatGPT)</option>
+          <option value="custom">Agent / API tùy chỉnh (OpenAI-compatible)</option>
+        </select>
+      </div>
+
+      <!-- Gemini fields -->
+      <div id="boxGemini" class="provider-box">
+        <div class="form-group">
+          <label for="cfgGeminiKey">Gemini API Key <span class="hint-inline">(aistudio.google.com)</span></label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIza..." />
+        </div>
+        <div class="form-group">
+          <label for="cfgGeminiModel">Model Gemini</label>
+          <select id="cfgGeminiModel">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Mặc định — Nhanh & Chuẩn)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Siêu nhanh, tiết kiệm)</option>
+            <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Suy luận học thuật sâu)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- OpenAI fields -->
+      <div id="boxOpenAI" class="provider-box hidden">
+        <div class="form-group">
+          <label for="cfgOpenAIKey">OpenAI API Key</label>
+          <input id="cfgOpenAIKey" type="password" placeholder="sk-..." />
+        </div>
+        <div class="form-group">
+          <label for="cfgOpenAIModel">Model ChatGPT</label>
+          <select id="cfgOpenAIModel">
+            <option value="gpt-4o-mini">gpt-4o-mini (Nhanh, rẻ, hỗ trợ đọc ảnh)</option>
+            <option value="gpt-4o">gpt-4o (Mạnh nhất cho bài tập & ảnh)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Custom fields -->
+      <div id="boxCustom" class="provider-box hidden">
+        <div class="form-group">
+          <label for="cfgCustomUrl">Base URL (OpenAI-compatible)</label>
+          <input id="cfgCustomUrl" type="text" placeholder="https://api.openai.com/v1" />
+        </div>
+        <div class="form-group">
+          <label for="cfgCustomKey">API Key</label>
+          <input id="cfgCustomKey" type="password" placeholder="Nhập API Key..." />
+        </div>
+        <div class="form-group">
+          <label for="cfgCustomModel">Tên Model</label>
+          <input id="cfgCustomModel" type="text" placeholder="VD: deepseek-chat / claude-3-5-sonnet" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cfgLang">Ngôn ngữ giải thích</label>
+          <select id="cfgLang">
+            <option value="Tiếng Việt">Tiếng Việt</option>
+            <option value="English">English</option>
+            <option value="中文">中文 (Tiếng Trung)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cfgExplain">Độ dài giải thích</label>
+          <select id="cfgExplain">
+            <option value="short">Ngắn gọn (Khuyên dùng)</option>
+            <option value="detailed">Chi tiết đầy đủ</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input id="cfgWatchClip" type="checkbox" />
+        <span>Báo nháy trên Icon nổi khi copy chữ mới (Ctrl+C)</span>
+      </label>
+
+      <div class="btn-row">
+        <button id="btnSaveCfg" class="primary-btn">💾 Lưu cài đặt</button>
+        <button id="btnTestCfg" class="secondary-btn">🔌 Test kết nối</button>
+      </div>
+
+      <div id="cfgStatus" class="status-msg"></div>
+
+      <div class="hotkey-card">
+        <div class="hk-title">⌨️ Phím tắt toàn hệ thống</div>
+        <div class="hk-row"><span>Chụp vùng màn hình</span><code>Ctrl + Shift + S</code></div>
+        <div class="hk-row"><span>Quét toàn trang chấm đáp án</span><code>Ctrl + Shift + A</code></div>
+        <div class="hk-row"><span>Kiểm tra chữ đang bôi đen</span><code>Ctrl + Shift + D</code></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

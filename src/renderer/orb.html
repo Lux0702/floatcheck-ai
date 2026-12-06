@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>FloatCheck Orb</title>
+  <link rel="stylesheet" href="orb.css" />
+</head>
+<body>
+  <div id="root" class="orb-root">
+    <div id="orbBtn" class="orb-btn" title="FloatCheck AI — Nhấp để mở menu, kéo để di chuyển">
+      <svg class="orb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="keyDot" class="key-dot hidden" title="Đang lưu Đáp án chuẩn"></span>
+      <span id="pulseRing" class="pulse-ring hidden"></span>
+    </div>
+
+    <div id="quickMenu" class="quick-menu hidden">
+      <div class="menu-header">
+        <span class="brand">FloatCheck AI</span>
+        <span id="keyBadge" class="badge hidden">Có đáp án</span>
+      </div>
+
+      <button class="menu-item primary" data-action="snip">
+        <span class="ico">✂️</span>
+        <span class="lbl">Chụp vùng màn hình</span>
+        <span class="kbd">Ctrl+⇧+S</span>
+      </button>
+
+      <button class="menu-item" data-action="scan">
+        <span class="ico">📄</span>
+        <span class="lbl">Quét trang chấm đáp án</span>
+        <span class="kbd">Ctrl+⇧+A</span>
+      </button>
+
+      <button class="menu-item" data-action="highlight">
+        <span class="ico">📝</span>
+        <span class="lbl">Kiểm tra chữ bôi đen</span>
+        <span class="kbd">Ctrl+⇧+D</span>
+      </button>
+
+      <div class="menu-sep"></div>
+
+      <button class="menu-item" data-action="answerkey">
+        <span class="ico">🔑</span>
+        <span class="lbl">Gửi / Xem Đáp án chuẩn</span>
+      </button>
+
+      <button class="menu-item" data-action="panel">
+        <span class="ico">💬</span>
+        <span class="lbl">Mở bảng kết quả</span>
+      </button>
+
+      <div class="menu-footer">
+        <button class="foot-btn" data-action="settings">⚙️ Cài đặt AI</button>
+        <button class="foot-btn danger" data-action="quit">Thoát</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="orb.js"></script>
+</body>
+</html>
