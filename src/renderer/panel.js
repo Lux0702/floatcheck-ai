@@ -543,7 +543,7 @@ async function init() {
   cachedConfig = await window.floatAPI.getConfig();
   cfgProvider.value = cachedConfig.provider || 'gemini';
   cfgGeminiKey.value = cachedConfig.geminiApiKey || '';
-  cfgGeminiModel.value = cachedConfig.geminiModel || 'gemini-3.8-flash';
+  cfgGeminiModel.value = cachedConfig.geminiModel || 'gemini-2.5-flash';
   cfgOpenAIKey.value = cachedConfig.openaiApiKey || '';
   cfgOpenAIModel.value = cachedConfig.openaiModel || 'gpt-4o-mini';
   cfgCustomUrl.value = cachedConfig.customBaseUrl || 'https://api.openai.com/v1';

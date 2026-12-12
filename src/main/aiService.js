@@ -84,70 +84,91 @@ function buildPrompts({ mode, text, hasImage, answerKey, targetLang, explainStyl
   return { systemPrompt, userPrompt };
 }
 
+const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+const GEMINI_TIMEOUT_MS = 20000;
+const OPENAI_TIMEOUT_MS = 30000;
+
+function isRetryableModelError(err) {
+  const status = err?.status || err?.code;
+  if (status === 503 || status === 429 || status === 404 || status === 504) return true;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    err?.name === 'TimeoutError' ||
+    err?.name === 'AbortError' ||
+    msg.includes('503') ||
+    msg.includes('unavailable') ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('timeout') ||
+    msg.includes('aborted') ||
+    msg.includes('not found') ||
+    msg.includes('404')
+  );
+}
+
+async function generateWithGeminiModel(client, { model, systemPrompt, userPrompt, images, timeoutMs }) {
+  const parts = [{ text: userPrompt }];
+  for (const img of images) {
+    const parsed = parseDataUrl(img);
+    if (parsed) {
+      parts.push({
+        inlineData: {
+          mimeType: parsed.mimeType,
+          data: parsed.base64,
+        },
+      });
+    }
+  }
+
+  const response = await client.models.generateContent({
+    model,
+    contents: [{ role: 'user', parts }],
+    config: {
+      systemInstruction: systemPrompt,
+      abortSignal: AbortSignal.timeout(timeoutMs),
+    },
+  });
+
+  if (response && response.text) {
+    return response.text;
+  }
+  throw new Error('Gemini không trả về nội dung.');
+}
+
 async function callGemini({ apiKey, model, systemPrompt, userPrompt, images }) {
   if (!apiKey) {
     throw new Error('Chưa nhập Gemini API Key. Hãy mở tab Cài đặt để dán API Key (lấy miễn phí tại aistudio.google.com).');
   }
+
   const client = new GoogleGenAI({ apiKey });
-  const targetModel = model || 'gemini-3.8-flash';
+  const primaryModel = model || 'gemini-2.5-flash';
+  const candidates = [primaryModel, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primaryModel)];
 
-  // Primary: Interactions API (@google/genai >= 2.3.0)
-  try {
-    const inputParts = [{ type: 'text', text: userPrompt }];
-    for (const img of images) {
-      const parsed = parseDataUrl(img);
-      if (parsed) {
-        inputParts.push({
-          type: 'image',
-          data: parsed.base64,
-          mime_type: parsed.mimeType,
-        });
-      }
-    }
-
-    const interaction = await client.interactions.create({
-      model: targetModel,
-      system_instruction: systemPrompt,
-      input: inputParts,
-      store: false,
-    });
-
-    if (interaction && interaction.output_text) {
-      return interaction.output_text;
-    }
-  } catch (interactionErr) {
-    // Fallback to generateContent if interactions endpoint is unavailable for a custom/preview model
+  let lastErr = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    // Give the primary model a shorter timeout if we have fallbacks ready, so overloaded models don't stall the UI
+    const timeoutMs = i === 0 && candidates.length > 1 ? 12000 : GEMINI_TIMEOUT_MS;
     try {
-      const parts = [{ text: userPrompt }];
-      for (const img of images) {
-        const parsed = parseDataUrl(img);
-        if (parsed) {
-          parts.push({
-            inlineData: {
-              mimeType: parsed.mimeType,
-              data: parsed.base64,
-            },
-          });
-        }
-      }
-
-      const response = await client.models.generateContent({
-        model: targetModel,
-        contents: [{ role: 'user', parts }],
-        config: {
-          systemInstruction: systemPrompt,
-        },
+      return await generateWithGeminiModel(client, {
+        model: candidate,
+        systemPrompt,
+        userPrompt,
+        images,
+        timeoutMs,
       });
-      if (response && response.text) {
-        return response.text;
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryableModelError(err) || i === candidates.length - 1) {
+        break;
       }
-    } catch (fallbackErr) {
-      throw new Error(`Lỗi Gemini API: ${interactionErr.message || fallbackErr.message}`);
     }
-    throw interactionErr;
   }
 
-  throw new Error('Gemini không trả về nội dung.');
+  const detail = lastErr?.name === 'TimeoutError' || lastErr?.name === 'AbortError'
+    ? 'Hết thời gian chờ phản hồi từ Gemini (quá tải hoặc mạng chậm). Vui lòng thử lại hoặc đổi model khác.'
+    : lastErr?.message || 'Không rõ lỗi';
+  throw new Error(`Lỗi Gemini API: ${detail}`);
 }
 
 async function callOpenAICompatible({ baseUrl, apiKey, model, systemPrompt, userPrompt, images }) {
@@ -180,6 +201,7 @@ async function callOpenAICompatible({ baseUrl, apiKey, model, systemPrompt, user
       ],
       temperature: 0.2,
     }),
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -231,7 +253,7 @@ async function runAI(config, payload) {
   if (provider === 'gemini') {
     return callGemini({
       apiKey: config.geminiApiKey,
-      model: config.geminiModel || 'gemini-3.8-flash',
+      model: config.geminiModel || 'gemini-2.5-flash',
       systemPrompt,
       userPrompt,
       images,

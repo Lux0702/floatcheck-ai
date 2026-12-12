@@ -5,7 +5,7 @@ const { app } = require('electron');
 const DEFAULT_CONFIG = {
   provider: 'gemini', // 'gemini' | 'openai' | 'custom'
   geminiApiKey: '',
-  geminiModel: 'gemini-3.8-flash',
+  geminiModel: 'gemini-2.5-flash',
   openaiApiKey: '',
   openaiModel: 'gpt-4o-mini',
   customBaseUrl: 'https://api.openai.com/v1',
